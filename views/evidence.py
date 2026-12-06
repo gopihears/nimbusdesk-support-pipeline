@@ -45,7 +45,9 @@ def _load_sample(samples: list[dict]) -> None:
     st.session_state["nd_ev_q"] = q["question"]
     c = q["context"]
     for f in FIELDS:
-        st.session_state[f"nd_ev_{f}"] = c.get(f, NONE) if f != "effective_year" else c.get(f, NONE)
+        st.session_state[f"nd_ev_{f}"] = c.get(f, NONE)
+    st.session_state["nd_ev_document_type"] = c.get("document_type", NONE)
+    st.session_state["nd_ev_policy_topic"] = c.get("policy_topic", "")
     if c.get("compare_years"):
         st.session_state["nd_ev_mode"] = "Compare years"
         st.session_state["nd_ev_cmp_years"] = c["compare_years"]
@@ -84,6 +86,21 @@ def context_inputs(catalog, samples: list[dict]) -> tuple[str, dict, int, bool]:
         v = col.selectbox(labels[f], choices, key=f"nd_ev_{f}")
         if v != NONE:
             context[f] = v
+    routing = st.columns([1, 1, 2])
+    families = [NONE] + sorted({e.family for e in eds})
+    current = st.session_state.get("nd_ev_document_type", NONE)
+    if current not in families:
+        families.append(current)
+    doc_type = routing[0].selectbox("Document type", families, key="nd_ev_document_type",
+                                    help="Optional. Searches only this document family instead of routing by the "
+                                         "question's wording.")
+    if doc_type != NONE:
+        context["document_type"] = doc_type
+    topic = routing[1].text_input("Policy topic", key="nd_ev_policy_topic",
+                                  placeholder="e.g. service_accounts",
+                                  help="Optional. Any value routes the search to the access policies.")
+    if topic.strip():
+        context["policy_topic"] = topic.strip()
     mode = st.radio("Mode", ["Single scope", "Compare years", "Compare product versions"], horizontal=True,
                     key="nd_ev_mode")
     if mode == "Compare years":

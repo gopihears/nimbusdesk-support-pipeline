@@ -2,6 +2,7 @@
 with the key interactions: reviewer override with a required note, the cleaning sample, the chunk
 size slider and page switching."""
 
+import json
 import os
 from pathlib import Path
 
@@ -345,3 +346,25 @@ def test_evaluation_screen_runs_all_50_and_meets_gates(hash_embedder):
     assert not at.exception, at.exception
     assert ctx.evaluation["studies"]["unfiltered"][0]["out-of-scope passages with filters"] == 0
     assert "Study: unfiltered" in (out / "eval_report.md").read_text("utf-8")
+
+
+def test_evidence_console_carries_document_type_and_policy_topic(tmp_path, hash_embedder):
+    root = build_mini_pack(tmp_path / "pack")
+    samples = [{"id": "S1", "question": "Which access rule applies to service accounts?",
+                "context": {"policy_topic": "service_accounts"}},
+               {"id": "S2", "question": "Is this guidance draft or approved?",
+                "context": {"document_type": "memo"}}]
+    (root / "sample_questions.json").write_text(json.dumps({"questions": samples}), encoding="utf-8")
+    at = _m4(root, "evidence")
+    assert not at.exception, at.exception
+    at.selectbox(key="nd_ev_sample").set_value("S1 · " + samples[0]["question"]).run()
+    assert at.text_input(key="nd_ev_policy_topic").value == "service_accounts"
+    at.button(key="nd_ev_go").click().run()
+    assert not at.exception, at.exception
+    assert at.session_state["nd_ev_bundle"].context["policy_topic"] == "service_accounts"
+    at.selectbox(key="nd_ev_sample").set_value("S2 · " + samples[1]["question"]).run()
+    assert at.selectbox(key="nd_ev_document_type").value == "memo"
+    assert at.text_input(key="nd_ev_policy_topic").value == ""           # the previous sample's topic is cleared
+    at.button(key="nd_ev_go").click().run()
+    context = at.session_state["nd_ev_bundle"].context
+    assert context["document_type"] == "memo" and "policy_topic" not in context

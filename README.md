@@ -1,7 +1,8 @@
 # NimbusDesk Studio
 
 > **Public code-only edition.** This repository holds the code, tests, notebooks (without outputs) and
-> design docs. Run outputs (`submission/`), the per-question evaluation log (`docs/eval_log_50.md`) and
+> design docs. Run outputs (`submission/`), the per-question evaluation logs (`docs/eval_log_50.md`,
+> `docs/ui_query_test_50.md`) and
 > notebook outputs are not included because they reproduce the course's document pack and answer key.
 > Run notebook 1 against your own copy of the pack to produce them.
 
