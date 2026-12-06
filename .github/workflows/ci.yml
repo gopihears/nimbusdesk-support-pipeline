@@ -1,0 +1,22 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      # The real 30-PDF pack is not in the repo, so corpus tests skip here. Live tests never run in CI.
+      - run: pytest -q
+      - name: No secrets committed
+        run: |
+          ! git grep -nE 'pcsk_[A-Za-z0-9_-]{8,}|llx-[A-Za-z0-9_-]{8,}|sk-or-v1-[A-Za-z0-9]{8,}' -- ':!tests/*'

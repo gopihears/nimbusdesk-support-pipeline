@@ -1,0 +1,35 @@
+[project]
+name = "nimbusdesk-studio"
+version = "0.1.0"
+description = "NimbusDesk Support Knowledge Pipeline: Streamlit studio hosted in Google Colab"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "corpus: needs the real 30-PDF NimbusDesk pack (set NIMBUS_DATA_DIR)",
+    "live: calls real cloud services with real keys (opt-in)",
+    "e2e: Playwright end-to-end in headless Chromium (opt-in: pytest -m e2e)",
+]
+addopts = "-m 'not live and not e2e'"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["*.ipynb"]  # launcher: subprocess calls are intentional
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101"]  # assert is fine in tests
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["app.py", "nimbus", "app_support", "views"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+ignore_missing_imports = true   # cloud SDKs and streamlit internals without stubs

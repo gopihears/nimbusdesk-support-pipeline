@@ -1,0 +1,18 @@
+[server]
+headless = true
+enableXsrfProtection = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "type"   # show error type only, never full tracebacks with values
+
+[theme]
+base = "light"
+primaryColor = "#00a862"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eafaf2"
+textColor = "#0b0b10"

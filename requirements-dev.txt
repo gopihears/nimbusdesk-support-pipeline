@@ -1,0 +1,12 @@
+# Tests and lint. Deliberately does not pull in torch: tests use a stand-in embedder.
+-r requirements-core.txt
+pytest>=8
+ruff>=0.6
+hypothesis>=6
+langchain-core>=1.0   # the LLM parser-fallback test uses its fake chat model
+mypy>=1.13               # static types: `mypy` (config in pyproject.toml)
+playwright>=1.48         # end-to-end: then `playwright install chromium`
+pytest-playwright>=0.6
+nbformat>=5.10          # tools/build_notebook.py writes the two notebooks
+nbclient>=0.10          # ... and executes notebook 1 with --execute
+ipykernel>=6

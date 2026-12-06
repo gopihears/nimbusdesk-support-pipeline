@@ -1,0 +1,7 @@
+# Light dependencies: everything except the embedding model. Used by CI and local development.
+streamlit>=1.45
+pydantic>=2.8
+httpx>=0.27
+pypdf>=5.0
+numpy>=1.26
+tokenizers>=0.20      # exact MiniLM token counts without torch

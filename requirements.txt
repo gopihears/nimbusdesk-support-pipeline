@@ -1,0 +1,9 @@
+# Runtime requirements for Colab (installed by notebook/01_build_knowledge_base.ipynb and 02_query_ui.ipynb).
+-r requirements-core.txt
+sentence-transformers>=3.0,<6.0   # torch is preinstalled on Colab
+
+# Cloud adapters (imported only when a step runs, so a missing package shows as a clear error).
+llama-cloud>=2.20,<3      # LlamaParse + LlamaExtract (parsing.parse / extract.run API)
+langchain-openai>=1.0     # ChatOpenAI pointed at OpenRouter
+langchain-core>=1.0
+pinecone>=7.0             # serverless index, per-session namespace
