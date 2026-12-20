@@ -92,3 +92,26 @@ def test_loading_refuses_records_that_contain_a_quarantined_document(kb, tmp_pat
     ctx = SessionContext(data_dir=str(root), runs_root=tmp_path)
     result = load_knowledge_base(ctx, folder, HashEmbedder(), use_pinecone=False)
     assert not result.ok and "quarantined" in result.message
+
+
+def test_second_session_reuses_the_passage_vectors(kb, tmp_path):
+    """A hosted app loads the same knowledge base for every visitor; the passages are encoded once."""
+    root, out, _ = kb
+
+    class Counting(HashEmbedder):
+        calls = 0
+
+        def encode(self, texts):
+            Counting.calls += len(texts)
+            return super().encode(texts)
+
+    emb = Counting()
+    emb.name = "counting-hash"                      # its own cache entries, independent of other tests
+    first, second = (SessionContext(data_dir=str(root), runs_root=tmp_path) for _ in range(2))
+    assert load_knowledge_base(first, out, emb, use_pinecone=False).ok
+    encoded = Counting.calls
+    assert load_knowledge_base(second, out, emb, use_pinecone=False).ok
+    assert encoded > 0 and Counting.calls == encoded                 # nothing encoded again
+    assert second.query_namespace == second.namespace != first.namespace
+    assert second.vector_store is not first.vector_store              # each session has its own index
+    assert second.vector_store.count(second.namespace) == first.vector_store.count(first.namespace)

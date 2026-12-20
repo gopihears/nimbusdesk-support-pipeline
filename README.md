@@ -6,7 +6,9 @@
 > notebook outputs are not included because they reproduce the course's document pack and answer key.
 > Run notebook 1 against your own copy of the pack to produce them.
 
-A Streamlit app for the NimbusDesk Support Knowledge Pipeline. It runs inside Google Colab, reads the 30-PDF pack from your mounted Drive, and is opened through a Cloudflare quick tunnel.
+**Hosted app: https://nimbusdesk-studio.streamlit.app** (public, query only; see [Hosted app](#hosted-app))
+
+A Streamlit app for the NimbusDesk Support Knowledge Pipeline. The full pipeline runs inside Google Colab, reads the 30-PDF pack from your mounted Drive, and is opened through a Cloudflare quick tunnel.
 
 **Status: M0–M6 built.** Every screen is live: the build stages (trust gate, parsing, cleaning, chunking, hierarchy, metadata, enrichment, inspect & save, index), the agent's view (Evidence Console with an optional cited answer, Compare Editions), and the observe stages (Evaluation, Run Monitor, Run Report). Cloud steps run only with this session's keys; without them the app works offline and labels those steps "not run".
 
@@ -28,6 +30,18 @@ A Streamlit app for the NimbusDesk Support Knowledge Pipeline. It runs inside Go
 The app can also run the whole build itself (Session Setup → Trust Gate → … → Index Builder) for a session that starts from the PDFs.
 
 The executed notebook 1 and its outputs from an offline run (MiniLM, in-memory index) are in `notebook/` and `submission/`.
+
+## Hosted app
+
+https://nimbusdesk-studio.streamlit.app runs on Streamlit Community Cloud from `hosted/streamlit_app.py`, on the knowledge base saved in `submission/`. It is deployed from a private repository that includes that folder; this public edition does not, so `hosted/` cannot answer questions until you add a knowledge base built with notebook 1.
+
+1. **Session Setup → 4 · Query a saved knowledge base → Load knowledge base** (already pointed at the right folder, no key needed).
+2. **Ask a question → Evidence Console**.
+
+- The link is public: anyone who has it can read the document passages the app returns.
+- It is for querying. The PDF pack and the answer key are not deployed, so the build stages and Evaluation need Colab or a local run.
+- The app sleeps after a period without visitors; the next visitor wakes it with a button and waits while it starts.
+- A push to `main` of the private repository redeploys it. `hosted/requirements.txt` installs CPU-only torch; Colab keeps using the root `requirements.txt`.
 
 ## API keys
 
@@ -92,6 +106,7 @@ The end-to-end tests start the real app (`streamlit run app.py`) on a free local
 ```
 app.py                 navigation shell, theme, optional passphrase gate
 views/                 screens (layout only)
+hosted/                entry point and requirements for Streamlit Community Cloud
 app_support/           session and keys, cloud actions, key checks, redaction and logging, stage registry, UI parts
 nimbus/                pipeline: discovery, trust gate, parsing, cleaning, chunking, hierarchy, metadata,
                        enrichment, indexing, retrieval, answer, evaluation, studies; adapters/ for cloud SDKs

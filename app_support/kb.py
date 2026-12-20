@@ -12,9 +12,12 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
+
+import numpy as np
 
 from nimbus import config
 from nimbus.indexing import IndexReport
@@ -67,6 +70,36 @@ def read_kb(folder: Path | str) -> tuple[dict | None, list[str]]:
         return None, [f"{KB_FILE} is not valid JSON: {exc}"]
 
 
+class SharedVectorEmbedder:
+    """Wraps the shared embedder with a process-wide cache of passage vectors.
+
+    On a hosted app every visitor loads the same saved knowledge base; without this each session would
+    re-encode all children (minutes on a small CPU). Each session still builds its own in-memory index
+    under its own namespace; only the vectors of the saved passages are shared. No secrets are involved.
+    """
+
+    _cache: dict[tuple[str, str], np.ndarray] = {}
+    _lock = threading.Lock()
+
+    def __init__(self, inner) -> None:
+        self._inner = inner
+        self.name = inner.name
+        self.dimension = inner.dimension
+
+    def count_tokens(self, text: str) -> int:
+        return self._inner.count_tokens(text)
+
+    def encode(self, texts: list[str]) -> np.ndarray:
+        if not texts:
+            return np.zeros((0, self.dimension), dtype=np.float32)
+        with self._lock:   # concurrent first loads wait for one encoding instead of repeating it
+            missing = [t for t in dict.fromkeys(texts) if (self.name, t) not in self._cache]
+            if missing:
+                for text, vector in zip(missing, self._inner.encode(missing), strict=True):
+                    self._cache[(self.name, text)] = vector
+            return np.stack([self._cache[(self.name, t)] for t in texts])
+
+
 def held_sources(ctx) -> set[str]:
     """Documents that must never be retrieved: from this session's build, or from the loaded knowledge base."""
     if ctx.core_run is not None:
@@ -110,7 +143,8 @@ def load_knowledge_base(ctx, folder: Path | str, embedder, use_pinecone: bool,
         else:
             store = InMemoryStore()
             namespace = ctx.namespace
-            report = index_children(children, embedder, store, namespace, held, progress=progress)
+            report = index_children(children, SharedVectorEmbedder(embedder), store, namespace, held,
+                                    progress=progress)
     except Exception as exc:  # provider errors: redact and report
         ctx.kb = None
         return StepResult(False, f"Could not load the knowledge base: {clean(ctx, exc)}")

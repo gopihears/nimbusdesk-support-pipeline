@@ -19,7 +19,8 @@ FIELDS = ("effective_year", "region", "plan", "product", "product_version", "err
 
 
 def sample_questions(data_dir: str) -> list[dict]:
-    """Questions and contexts only (the answer key is never read here)."""
+    """Questions and contexts only (the answer key is never read here). Read from the data folder, or from the
+    loaded knowledge-base folder when the app runs without the pack (a hosted deployment)."""
     path = Path(data_dir) / "sample_questions.json"
     try:
         return json.loads(path.read_text("utf-8"))["questions"]
@@ -133,7 +134,8 @@ def render() -> None:
             st.session_state[f"nd_ev_{f}"] = v
     embedder = load_embedder()
     r = retriever(ctx, embedder)
-    question, context, top_k, baseline = context_inputs(r.catalog, sample_questions(ctx.data_dir))
+    samples = sample_questions(ctx.data_dir) or (sample_questions(ctx.kb["folder"]) if ctx.kb else [])
+    question, context, top_k, baseline = context_inputs(r.catalog, samples)
     clicked = st.button("Retrieve", type="primary", key="nd_ev_go")
     if clicked and not question.strip():
         st.warning("Type a question first.")
